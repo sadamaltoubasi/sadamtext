@@ -1,0 +1,63 @@
+services:
+  db01:
+    build: 
+      context: ./Docker-files/db
+    container_name: db01
+    volumes:
+      - db_data:/var/lib/mysql
+    
+    environment:
+      - MYSQL_ROOT_PASSWORD=vprodbpass
+      - MYSQL_DATABASE=accounts        
+    networks:
+      - vprofile-net
+
+  mc01:
+    image: memcached:1.6-alpine
+    container_name: mc01
+    networks:
+      - vprofile-net
+
+  rmq01:
+    image: rabbitmq:3-management-alpine
+    container_name: rmq01
+    ports:
+      - "15672:15672"
+    environment:
+       - RABBITMQ_DEFAULT_USER=guest
+       - RABBITMQ_DEFAULT_PASS=guest
+    networks:
+      - vprofile-net
+
+  app01:
+    build: 
+      context: ./Docker-files/app
+    container_name: app01
+    volumes:
+      - app_data:/usr/local/tomcat/webapps
+    ports: 
+      - "8080:8080"
+    depends_on:
+      - db01
+      - rmq01
+      - mc01
+    networks:
+      - vprofile-net
+
+  nginx01:
+    build: 
+      context: ./Docker-files/web
+    container_name: nginx01
+    ports:
+      - "80:80"
+    depends_on:
+      - app01
+    networks:
+      - vprofile-net
+
+networks:
+  vprofile-net:
+
+volumes:
+  db_data: {}
+  app_data: {}
